@@ -1,0 +1,626 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>汽车故障诊断助手</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', 'Microsoft YaHei', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 16px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            overflow: hidden;
+        }
+        
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+        
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+        
+        .header p {
+            opacity: 0.9;
+            font-size: 1.1em;
+        }
+        
+        .content {
+            padding: 30px;
+        }
+        
+        .form-group {
+            margin-bottom: 25px;
+        }
+        
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #333;
+            font-size: 1.1em;
+        }
+        
+        .form-group textarea,
+        .form-group input,
+        .form-group select {
+            width: 100%;
+            padding: 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 1em;
+            transition: border-color 0.3s;
+            font-family: inherit;
+        }
+        
+        .form-group textarea {
+            min-height: 120px;
+            resize: vertical;
+        }
+        
+        .form-group input:focus,
+        .form-group textarea:focus,
+        .form-group select:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+        
+        .form-row .form-group {
+            margin-bottom: 0;
+        }
+        
+        .btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 15px 40px;
+            border: none;
+            border-radius: 8px;
+            font-size: 1.1em;
+            cursor: pointer;
+            width: 100%;
+            transition: transform 0.2s, box-shadow 0.2s;
+            font-weight: 600;
+        }
+        
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 30px rgba(102, 126, 234, 0.4);
+        }
+        
+        .btn:active {
+            transform: translateY(0);
+        }
+        
+        .btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+        
+        .result-section {
+            margin-top: 30px;
+            padding: 25px;
+            background: #f8f9fa;
+            border-radius: 12px;
+            display: none;
+        }
+        
+        .result-section.show {
+            display: block;
+            animation: fadeIn 0.5s;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .result-section h2 {
+            color: #333;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #667eea;
+        }
+        
+        .result-content {
+            background: white;
+            padding: 25px;
+            border-radius: 8px;
+            line-height: 1.8;
+            white-space: pre-wrap;
+            font-family: 'Segoe UI', 'Microsoft YaHei', sans-serif;
+            max-height: 600px;
+            overflow-y: auto;
+        }
+        
+        .case-list {
+            margin-top: 20px;
+        }
+        
+        .case-item {
+            background: white;
+            padding: 20px;
+            margin-bottom: 15px;
+            border-radius: 8px;
+            border-left: 4px solid #667eea;
+            transition: transform 0.2s;
+        }
+        
+        .case-item:hover {
+            transform: translateX(5px);
+        }
+        
+        .case-item h3 {
+            color: #667eea;
+            margin-bottom: 10px;
+        }
+        
+        .case-item .similarity {
+            color: #666;
+            font-size: 0.9em;
+            margin-bottom: 10px;
+        }
+        
+        .case-item .root-cause {
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 5px;
+        }
+        
+        .case-item .solution {
+            color: #555;
+            line-height: 1.6;
+        }
+        
+        .case-item .cost {
+            margin-top: 10px;
+            padding-top: 10px;
+            border-top: 1px solid #eee;
+            font-weight: 600;
+            color: #667eea;
+        }
+        
+        .loading {
+            text-align: center;
+            padding: 30px;
+            color: #667eea;
+            font-size: 1.2em;
+        }
+        
+        .loading::after {
+            content: '...';
+            animation: dots 1.5s steps(5, end) infinite;
+        }
+        
+        @keyframes dots {
+            0%, 20% { content: '.'; }
+            40% { content: '..'; }
+            60% { content: '...'; }
+            80%, 100% { content: ''; }
+        }
+        
+        .error {
+            background: #ffebee;
+            color: #c62828;
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 20px;
+            display: none;
+        }
+        
+        .error.show {
+            display: block;
+        }
+        
+        .info-box {
+            background: #e3f2fd;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            border-left: 4px solid #2196f3;
+        }
+        
+        .info-box h3 {
+            color: #1976d2;
+            margin-bottom: 8px;
+        }
+        
+        .info-box ul {
+            margin-left: 20px;
+            color: #555;
+        }
+        
+        .info-box li {
+            margin-bottom: 5px;
+        }
+        
+        .suggestion-box {
+            background: #fff3e0;
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 20px;
+            border-left: 4px solid #ff9800;
+            display: none;
+        }
+        
+        .suggestion-box.show {
+            display: block;
+        }
+        
+        .suggestion-box h3 {
+            color: #f57c00;
+            margin-bottom: 8px;
+        }
+        
+        .suggestion-box ul {
+            margin-left: 20px;
+            color: #555;
+        }
+        
+        .suggestion-box li {
+            margin-bottom: 5px;
+        }
+        
+        .vehicle-info-preview {
+            background: #f5f5f5;
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 10px;
+        }
+        
+        .vehicle-info-preview .info-item {
+            margin-bottom: 5px;
+            font-size: 0.9em;
+        }
+        
+        .vehicle-info-preview .info-item strong {
+            color: #333;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🚗 汽车故障诊断助手</h1>
+            <p>基于AI的智能汽车故障诊断系统</p>
+        </div>
+        
+        <div class="content">
+            <div class="info-box">
+                <h3>📋 使用说明</h3>
+                <ul>
+                    <li>输入车辆的故障现象描述</li>
+                    <li>选择车型（可选，有助于提高诊断准确度）</li>
+                    <li>上传OBD故障码（可选）</li>
+                    <li>点击"开始诊断"获取AI诊断报告</li>
+                </ul>
+            </div>
+            
+            <div class="form-group">
+                <label for="symptoms">故障现象描述</label>
+                <textarea id="symptoms" placeholder="例如：怠速抖动，冷启动困难，加速无力..."></textarea>
+            </div>
+            
+            <div class="form-group">
+                <label for="vehicleBrand">品牌</label>
+                <select id="vehicleBrand">
+                    <option value="">请选择品牌</option>
+                    <option value="大众">大众</option>
+                    <option value="丰田">丰田</option>
+                    <option value="别克">别克</option>
+                    <option value="本田">本田</option>
+                </select>
+            </div>
+            
+            <div class="form-group">
+                <label for="vehicleModel">车型</label>
+                <select id="vehicleModel">
+                    <option value="">请选择车型</option>
+                </select>
+            </div>
+            
+            <div class="form-group">
+                <label for="vehicleMileage">里程（万公里）</label>
+                <input type="number" id="vehicleMileage" placeholder="例如：8.5" min="0" max="100">
+            </div>
+            
+            <div class="form-group">
+                <label for="dtcCodes">OBD故障码（多个用逗号分隔）</label>
+                <input type="text" id="dtcCodes" placeholder="例如：P0301, P0302, P0171">
+            </div>
+            
+            <button class="btn" id="diagnoseBtn" onclick="diagnose()">开始诊断</button>
+            
+            <div class="error" id="errorBox"></div>
+            
+            <div class="loading" id="loadingBox" style="display: none;"></div>
+            
+            <div class="suggestion-box" id="suggestionBox">
+                <h3>💡 系统建议</h3>
+                <ul id="suggestionList"></ul>
+            </div>
+            
+            <div class="vehicle-info-preview" id="vehiclePreview" style="display: none;">
+                <h3>🚗 车辆信息</h3>
+                <div class="info-item"><strong>品牌:</strong> <span id="previewBrand"></span></div>
+                <div class="info-item"><strong>车型:</strong> <span id="previewModel"></span></div>
+                <div class="info-item"><strong>里程:</strong> <span id="previewMileage"></span>万公里</div>
+            </div>
+            
+            <div class="result-section" id="diagnosisResult">
+                <h2>📊 诊断报告</h2>
+                <div class="result-content" id="diagnosisContent"></div>
+            </div>
+            
+            <div class="result-section" id="caseResult">
+                <h2>🔍 相似案例</h2>
+                <div class="case-list" id="caseList"></div>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        // 配置
+        const API_BASE_URL = 'http://localhost:8000';
+        
+        // 车型数据
+        const vehicleData = {
+            "大众": ["迈腾", "帕萨特", "途观L", "朗逸", "宝来", "途安"],
+            "丰田": ["凯美瑞", "卡罗拉", "RAV4", "雷凌", "威驰", "本田CR-V"],
+            "别克": ["君越", "英朗", "朗逸"],
+            "本田": ["雅阁", "思域", "CR-V", "缤智"]
+        };
+        
+        // 品牌选择变化事件
+        document.getElementById('vehicleBrand').addEventListener('change', function() {
+            const brand = this.value;
+            const modelSelect = document.getElementById('vehicleModel');
+            
+            // 清空车型下拉框
+            modelSelect.innerHTML = '<option value="">请选择车型</option>';
+            
+            // 填充车型选项
+            if (brand && vehicleData[brand]) {
+                vehicleData[brand].forEach(model => {
+                    const option = document.createElement('option');
+                    option.value = model;
+                    option.textContent = model;
+                    modelSelect.appendChild(option);
+                });
+            }
+        });
+        
+        // 主诊断函数
+        async function diagnose() {
+            const symptoms = document.getElementById('symptoms').value.trim();
+            const brand = document.getElementById('vehicleBrand').value;
+            const model = document.getElementById('vehicleModel').value;
+            const mileage = document.getElementById('vehicleMileage').value;
+            const dtcCodes = document.getElementById('dtcCodes').value.trim();
+            
+            // 验证输入
+            if (!symptoms) {
+                showError('请输入故障现象描述');
+                return;
+            }
+            
+            // 准备请求数据
+            const vehicleInfo = {};
+            if (brand) vehicleInfo.brand = brand;
+            if (model) vehicleInfo.model = model;
+            if (mileage) vehicleInfo.mileage = parseFloat(mileage) * 10000;
+            
+            const requestData = {
+                symptoms: symptoms,
+                dtc_codes: dtcCodes ? dtcCodes.split(',').map(code => code.trim().toUpperCase()).filter(code => code) : [],
+                vehicle_info: vehicleInfo
+            };
+            
+            // 显示车辆信息预览
+            showVehiclePreview(brand, model, mileage);
+            
+            // 显示加载状态
+            showLoading(true);
+            hideError();
+            hideResults();
+            hideSuggestions();
+            
+            try {
+                // 调用诊断API
+                const diagnosisResponse = await fetch(`${API_BASE_URL}/diagnose`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(requestData)
+                });
+                
+                if (!diagnosisResponse.ok) {
+                    throw new Error(`诊断失败: ${diagnosisResponse.statusText}`);
+                }
+                
+                const diagnosisData = await diagnosisResponse.json();
+                
+                if (diagnosisData.success) {
+                    // 显示诊断报告
+                    document.getElementById('diagnosisContent').textContent = diagnosisData.diagnosis;
+                    document.getElementById('diagnosisResult').classList.add('show');
+                    
+                    // 检查是否需要追问
+                    if (diagnosisData.needs_clarification && diagnosisData.clarification_questions.length > 0) {
+                        showSuggestions(diagnosisData.clarification_questions);
+                    }
+                    
+                    // 调用检索API获取相似案例
+                    await retrieveCases(symptoms, requestData.dtc_codes);
+                } else {
+                    showError(diagnosisData.error || '诊断失败');
+                }
+                
+            } catch (error) {
+                showError(`请求失败: ${error.message}\n请检查后端服务是否运行在 ${API_BASE_URL}`);
+            } finally {
+                showLoading(false);
+            }
+        }
+        
+        // 检索相似案例
+        async function retrieveCases(symptoms, dtcCodes) {
+            const requestData = {
+                query: symptoms,
+                dtc_codes: dtcCodes,
+                k: 5
+            };
+            
+            try {
+                const response = await fetch(`${API_BASE_URL}/retrieve`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(requestData)
+                });
+                
+                if (!response.ok) {
+                    throw new Error(`检索失败: ${response.statusText}`);
+                }
+                
+                const data = await response.json();
+                
+                if (data.success && data.results.length > 0) {
+                    // 渲染案例列表
+                    const caseList = document.getElementById('caseList');
+                    caseList.innerHTML = '';
+                    
+                    data.results.forEach((caseItem, index) => {
+                        const caseElement = createCaseElement(caseItem, index + 1);
+                        caseList.appendChild(caseElement);
+                    });
+                    
+                    document.getElementById('caseResult').classList.add('show');
+                }
+                
+            } catch (error) {
+                console.error('检索失败:', error);
+            }
+        }
+        
+        // 创建案例元素
+        function createCaseElement(caseItem, index) {
+            const div = document.createElement('div');
+            div.className = 'case-item';
+            
+            const cost = caseItem.cost || { total: 0 };
+            
+            div.innerHTML = `
+                <h3>案例 ${index}</h3>
+                <div class="similarity">相似度: ${(caseItem.similarity * 100).toFixed(1)}%</div>
+                <div class="root-cause">根因: ${caseItem.root_cause || '未知'}</div>
+                <div class="solution">方案: ${caseItem.solution || '未知'}</div>
+                <div class="cost">费用: ¥${cost.total || 0}</div>
+            `;
+            
+            return div;
+        }
+        
+        // 显示车辆信息预览
+        function showVehiclePreview(brand, model, mileage) {
+            const preview = document.getElementById('vehiclePreview');
+            document.getElementById('previewBrand').textContent = brand || '未选择';
+            document.getElementById('previewModel').textContent = model || '未选择';
+            document.getElementById('previewMileage').textContent = mileage || '未填写';
+            
+            if (brand || model || mileage) {
+                preview.style.display = 'block';
+            } else {
+                preview.style.display = 'none';
+            }
+        }
+        
+        // 显示系统建议
+        function showSuggestions(questions) {
+            const suggestionBox = document.getElementById('suggestionBox');
+            const suggestionList = document.getElementById('suggestionList');
+            
+            suggestionList.innerHTML = '';
+            questions.forEach(question => {
+                const li = document.createElement('li');
+                li.textContent = question;
+                suggestionList.appendChild(li);
+            });
+            
+            suggestionBox.classList.add('show');
+        }
+        
+        // 隐藏系统建议
+        function hideSuggestions() {
+            document.getElementById('suggestionBox').classList.remove('show');
+        }
+        
+        // 显示加载状态
+        function showLoading(show) {
+            const loadingBox = document.getElementById('loadingBox');
+            const diagnoseBtn = document.getElementById('diagnoseBtn');
+            
+            if (show) {
+                loadingBox.style.display = 'block';
+                diagnoseBtn.disabled = true;
+                diagnoseBtn.textContent = '诊断中...';
+            } else {
+                loadingBox.style.display = 'none';
+                diagnoseBtn.disabled = false;
+                diagnoseBtn.textContent = '开始诊断';
+            }
+        }
+        
+        // 显示错误
+        function showError(message) {
+            const errorBox = document.getElementById('errorBox');
+            errorBox.textContent = message;
+            errorBox.classList.add('show');
+        }
+        
+        // 隐藏错误
+        function hideError() {
+            document.getElementById('errorBox').classList.remove('show');
+        }
+        
+        // 隐藏结果
+        function hideResults() {
+            document.getElementById('diagnosisResult').classList.remove('show');
+            document.getElementById('caseResult').classList.remove('show');
+            document.getElementById('vehiclePreview').style.display = 'none';
+        }
+        
+        // 页面加载完成后显示提示
+        window.addEventListener('DOMContentLoaded', () => {
+            console.log('汽车故障诊断助手已加载');
+            console.log('API服务地址:', API_BASE_URL);
+        });
+    </script>
+</body>
+</html>

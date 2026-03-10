@@ -1,0 +1,32 @@
+# Web Framework
+fastapi==0.115.0
+uvicorn[standard]==0.30.0
+python-multipart==0.0.9
+
+# LangChain & LLM
+langchain==0.3.0
+langchain-community==0.3.0
+langchain-openai==0.2.0
+
+# Vector Database
+faiss-cpu==1.9.0
+
+# Embeddings
+#硅基流动BGE-M3 API通过langchain集成
+
+# Data Processing
+numpy==2.1.0
+pandas==2.2.2
+tqdm==4.66.5
+
+# Utilities
+python-dotenv==1.0.1
+requests==2.32.3
+
+# Validation
+pydantic==2.9.0
+pydantic-settings==2.5.2
+
+# 开发工具（可选）
+# ipython==8.12.0
+# jupyter==1.0.0
